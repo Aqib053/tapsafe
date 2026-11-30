@@ -41,6 +41,7 @@ const state = {
   armed: null, // child id waiting for a second tap on Absent
   summary: null, // shown on the home screen after a trip ends
   busy: false,
+  errors: [], // rejected taps, kept until the driver dismisses them
 };
 
 function childStatus(id) {
@@ -156,7 +157,8 @@ async function flush() {
       }
       state.queue.shift();
       clearEvent(item.child_id, item.type);
-      toast(err.message);
+      const who = state.children.find((c) => c.id === item.child_id)?.name;
+      state.errors.push(who ? `${who}: ${err.message}` : err.message);
     }
     store.set("queue", state.queue);
     saveCache();
@@ -233,6 +235,7 @@ async function signOut() {
   state.driver = null;
   state.trip = null;
   state.summary = null;
+  state.errors = [];
   store.clear("cache");
   render();
 }
@@ -242,6 +245,27 @@ async function signOut() {
 function banner() {
   const parts = [];
   if (demoMode) parts.push(h("p", { class: "banner" }, "Demo mode. Nothing is saved and no message is sent."));
+  state.errors.forEach((message, i) => {
+    parts.push(
+      h(
+        "div",
+        { class: "banner error", role: "alert" },
+        h("span", {}, message),
+        h(
+          "button",
+          {
+            class: "dismiss",
+            type: "button",
+            onclick: () => {
+              state.errors.splice(i, 1);
+              render();
+            },
+          },
+          "Dismiss"
+        )
+      )
+    );
+  });
   if (state.offline || state.queue.length) {
     const n = state.queue.length;
     parts.push(
