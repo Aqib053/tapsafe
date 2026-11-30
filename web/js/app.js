@@ -41,6 +41,7 @@ const state = {
   armed: null, // child id waiting for a second tap on Absent
   summary: null, // shown on the home screen after a trip ends
   busy: false,
+  notified: {}, // child_id -> true if the parent was messaged for the last tap, false if not
 };
 
 function childStatus(id) {
@@ -64,6 +65,7 @@ function clearEvent(childId, type) {
 function applyTrip(trip) {
   state.trip = trip ? { id: trip.id, start_time: trip.start_time } : null;
   state.events = {};
+  state.notified = {};
   for (const ev of trip?.events || []) setEvent(ev.child_id, ev.type, ev.time);
 }
 
@@ -146,7 +148,8 @@ async function flush() {
   while (state.queue.length) {
     const item = state.queue[0];
     try {
-      await api.markEvent(item);
+      const sent = await api.markEvent(item);
+      state.notified[item.child_id] = sent;
       state.queue.shift();
       state.offline = false;
     } catch (err) {
@@ -374,6 +377,8 @@ function childRow(child) {
   const status = childStatus(child.id);
   const ev = state.events[child.id] || {};
   const overdue = isOverdue(child.id);
+  const told = state.notified[child.id];
+  const tick = told === true ? " · sent" : "";
 
   let chip = null;
   let actions = null;
@@ -388,13 +393,14 @@ function childRow(child) {
       ),
     ];
   } else if (status === "boarded") {
-    chip = h("span", { class: "chip" + (overdue ? " warn" : "") }, overdue ? "Overdue" : `On board ${clock(ev.boarded)}`);
+    chip = h("span", { class: "chip" + (overdue ? " warn" : "") }, overdue ? "Overdue" : `On board ${clock(ev.boarded)}${tick}`);
     actions = [h("button", { class: "btn primary", onclick: () => tap(child.id, "dropped") }, "Dropped")];
   } else if (status === "dropped") {
-    chip = h("span", { class: "chip ok" }, `Home ${clock(ev.dropped)}`);
+    chip = h("span", { class: "chip ok" }, `Home ${clock(ev.dropped)}${tick}`);
   } else {
-    chip = h("span", { class: "chip" }, "Absent");
+    chip = h("span", { class: "chip" }, `Absent${tick}`);
   }
+  const unreached = told === false && status !== "waiting" && h("span", { class: "chip warn" }, "Parent not reached. Call them.");
 
   return h(
     "li",
@@ -404,7 +410,8 @@ function childRow(child) {
       { class: "who" },
       h("p", { class: "name" }, child.name),
       h("p", { class: "stop" }, child.stop),
-      chip
+      chip,
+      unreached
     ),
     actions && h("div", { class: "actions" }, actions)
   );
