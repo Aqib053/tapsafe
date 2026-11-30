@@ -87,7 +87,12 @@ grant select on public.drivers, public.children, public.trips, public.events
 -- update stay fixed, so the overdue clock can't be moved.
 grant insert (driver_id)           on public.trips to authenticated;
 grant update (status, end_time)    on public.trips to authenticated;
--- No grant on parents for anyone. Only the service role reads it.
+-- The Edge Functions use the service role. It bypasses RLS but still needs
+-- table privileges, so grant them rather than rely on automatic exposure.
+grant select, insert, update, delete
+  on public.drivers, public.parents, public.children, public.trips, public.events
+  to service_role;
+-- No grant on parents for anyone else. Only the service role reads it.
 -- No insert on events: the mark_event Edge Function writes events.
 
 -- ------------------------------------------------------------ helper
