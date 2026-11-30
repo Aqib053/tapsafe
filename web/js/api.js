@@ -111,10 +111,10 @@ async function makeReal() {
     },
 
     async markEvent({ trip_id, child_id, type }) {
-      const { error } = await sb.functions.invoke("mark_event", {
+      const { data, error } = await sb.functions.invoke("mark_event", {
         body: { trip_id, child_id, type },
       });
-      if (!error) return;
+      if (!error) return data?.sent !== false; // false: saved, but the parent was not messaged
       if (error.name === "FunctionsFetchError" || !navigator.onLine) throw new NetworkError();
       let message = "Could not save. Try again.";
       try {
@@ -180,6 +180,7 @@ function makeDemo() {
     async markEvent({ child_id, type }) {
       await wait(150);
       trip.events.push({ child_id, type, time: new Date().toISOString() });
+      return true;
     },
     async endTrip() {
       await wait();
