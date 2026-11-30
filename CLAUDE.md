@@ -9,6 +9,7 @@ TapSafe sends a parent a Telegram message when their child boards a private scho
 - The driver app works against a live Supabase project. A trip was tested end to end with real Telegram messages.
 - The app lives in `web/`. It is static (no build step) and installable as a PWA. Demo mode (`?demo`, or empty `config.js`) runs with no backend.
 - Supabase holds the schema, three Edge Functions and the overdue schedule. See "Backend" below.
+- Parent invite links work (migration 003, `telegram_webhook`, webhook registered). Rejected taps stay on screen until dismissed. Each child row shows whether the parent was messaged.
 - Not done yet: Vercel deploy, the real-van test, and running the wrong-child test script.
 - The repo is public.
 
@@ -85,8 +86,5 @@ Keep UI text and messages short and plain. No filler openers, no slogans.
 1. Deploy `web/` to Vercel (Root Directory `web`) and install it on the driver's phone.
 2. Run `scripts/test-mark-event.mjs` for the wrong-child rule.
 3. Real-van test with the pilot driver. Note the delay, missed taps and feedback.
-4. Make rejected-tap errors stay on screen until dismissed.
-5. Add a "sent" tick on each child row, using the `sent` value `mark_event` returns.
-6. Update the service worker so a new deploy replaces the cached app.
-7. Turn off "Automatically expose new tables" and grant `service_role` explicitly in the schema.
-8. Deploy Edge Functions with the Supabase CLI instead of pasting code.
+4. Turn off "Automatically expose new tables" and grant `service_role` explicitly in the schema.
+5. Deploy Edge Functions with the Supabase CLI instead of pasting code.
